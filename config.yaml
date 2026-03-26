@@ -1,0 +1,198 @@
+# NetApp Storage Configuration
+storages:
+  - name: "VEDAS-FAS(NLSAS)"
+    type: "netapp"
+    hostname: "192.168.2.107"
+    port: 22
+    username: "admin"
+    password: "netapp@123"  # Or use key-based auth
+    ssh_key_path: null  # Path to SSH key if using key-based auth
+    enabled: true
+    description: "Primary Production Storage"
+    
+  - name: "VEDAS-AFF (SSD)"
+    hostname: "192.168.2.151"
+    type: "netapp"
+    port: 22
+    username: "admin"
+    password: "netapp@123"
+    ssh_key_path: null
+    enabled: true
+    description: "Secondary Production Storage"
+    
+  - name: "VEDAS (NLSAS)"
+    hostname: "192.168.2.156"
+    type: "netapp"
+    port: 22
+    username: "admin"
+    password: "netapp@123"
+    ssh_key_path: null
+    enabled: true
+    description: "Development Storage"
+
+  - name: "VEDAS-NAS (SSD)"
+    hostname: "192.168.2.81"
+    type: "netapp"
+    port: 22
+    username: "admin"
+    password: "netapp@123"
+    ssh_key_path: null
+    enabled: true
+    description: "Development Storage"
+
+  - name: "Vedas-Project-DS-3 (SSD)"
+    hostname: "192.168.2.125"
+    type: "netapp"
+    port: 22
+    username: "admin"
+    password: "netapp@123"
+    ssh_key_path: null
+    enabled: true
+    description: "Development Storage"
+
+  - name: "Vedas-Project-DS-4 (SSD)"
+    hostname: "192.168.2.130"
+    type: "netapp"
+    port: 22
+    username: "admin"
+    password: "netapp@123"
+    ssh_key_path: null
+    enabled: true
+    description: "Development Storage"
+
+
+
+
+
+  - name: "Fusion-Store-00"
+    type: "fusion"
+    hostname: "192.168.2.65"
+    port: 22
+    username: "root"
+    password: "sac@123"
+    ssh_key_path: null
+    enabled: false
+    description: "Fusion Store Secondary"
+
+  - name: "Fusion-Store-01"
+    type: "fusion"
+    hostname: "192.168.2.67"
+    port: 22
+    username: "root"
+    password: "admin@123"
+    ssh_key_path: null
+    enabled: false
+    description: "Fusion Store Secondary"
+
+
+  - name: "Fusion-Store-02"
+    type: "fusion"
+    hostname: "192.168.2.68"
+    port: 22
+    username: "isro"
+    password: "admin@123"
+    ssh_key_path: null
+    enabled: true
+    description: "Fusion Store Secondary"
+  
+
+  # Infortrend Storage
+  - name: "Infortrend-SAN-01"
+    type: "infortrend"  # NEW: Infortrend type
+    hostname: "192.168.2.116"
+    port: 22
+    username: "admin"
+    password: "admin"
+    ssh_key_path: null
+    enabled: true 
+    description: "Infortrend SAN Storage"
+    
+  - name: "Infortrend-NAS-01"
+    type: "infortrend"
+    hostname: "192.168.2.118"
+    port: 22
+    username: "admin"
+    password: "admin"
+    ssh_key_path: null
+    enabled: false
+    description: "Infortrend NAS Storage"
+
+  - name: "Infortrend-SAN-02"
+    type: "infortrend"  # NEW: Infortrend type
+    hostname: "192.168.2.117"
+    port: 22
+    username: "admin"
+    password: "admin"
+    ssh_key_path: null
+    enabled: false 
+    description: "Infortrend SAN Storage"
+    
+  - name: "Infortrend-NAS-03"
+    type: "infortrend"
+    hostname: "192.168.2.119"
+    port: 22
+    username: "admin"
+    password: "admin"
+    ssh_key_path: null
+    enabled: false
+    description: "Infortrend NAS Storage"
+
+  - name: "Infortrend-SAN-04"
+    type: "infortrend"  # NEW: Infortrend type
+    hostname: "192.168.2.120"
+    port: 22
+    username: "admin"
+    password: "admin"
+    ssh_key_path: null
+    enabled: false 
+    description: "Infortrend SAN Storage"
+    
+  - name: "Infortrend-NAS-05"
+    type: "infortrend"
+    hostname: "192.168.2.121"
+    port: 22
+    username: "admin"
+    password: "admin"
+    ssh_key_path: null
+    enabled: false
+    description: "Infortrend NAS Storage"
+
+  - name: "Infortrend-SAN-06"
+    type: "infortrend"  # NEW: Infortrend type
+    hostname: "192.168.2.122"
+    port: 22
+    username: "admin"
+    password: "admin"
+    ssh_key_path: null
+    enabled: false 
+    description: "Infortrend SAN Storage"
+    
+  - name: "Infortrend-NAS-07"
+    type: "infortrend"
+    hostname: "192.168.2.115"
+    port: 22
+    username: "admin"
+    password: "admin"
+    ssh_key_path: null
+    enabled: false
+    description: "Infortrend NAS Storage"
+
+# Alert Thresholds
+alerts:
+  disk_usage_warning: 80  # Percentage
+  disk_usage_critical: 90  # Percentage
+  aggregate_usage_warning: 75
+  aggregate_usage_critical: 85
+  
+# Monitoring Settings
+monitoring:
+  refresh_interval: 60  # seconds
+  ssh_timeout: 30
+  max_retries: 3
+  
+# Application Settings
+app:
+  host: "0.0.0.0"
+  port: 5111
+  debug: true
+  base_path: "/monitoring_storage"

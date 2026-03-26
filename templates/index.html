@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Storage Monitoring Dashboard</title>
+    <link rel="stylesheet" href="{{ base_path }}/static/css/style.css">
+    <link rel="stylesheet" href="{{ base_path }}/static/css/all.min.css">
+    <!-- <link rel="stylesheet" href="/static/css/style.css"> -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <i class="fas fa-database"></i>
+                <h1>Storage Monitoring</h1>
+            </div>
+            <div class="header-right">
+                <div class="refresh-control">
+                    <button id="refreshBtn" class="btn btn-refresh">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                    <span class="last-update">Last update: <span id="lastUpdateTime">--:--</span></span>
+                </div>
+            </div>
+            <div class="header-right">
+    <div class="refresh-control">
+        <button onclick="showStorageManagement()" class="btn btn-secondary">
+            <i class="fas fa-cog"></i> Manage Storage
+        </button>
+        <!-- <button id="refreshBtn" class="btn btn-refresh">
+            <i class="fas fa-sync-alt"></i> Refresh
+        </button>
+        <span class="last-update">Last update: <span id="lastUpdateTime">--:--</span></span> -->
+    </div>
+</div>
+
+        </header>
+
+
+        <!-- Alert Banner -->
+        <div id="alertBanner" class="alert-banner" style="display: none;">
+            <div class="alert-content">
+                <div class="alert-summary">
+                    <span class="alert-critical">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span id="criticalCount">0</span> Critical
+                    </span>
+                    <span class="alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span id="warningCount">0</span> Warning
+                    </span>
+                </div>
+                <button id="viewAlertsBtn" class="btn btn-small">View Details</button>
+            </div>
+        </div>
+
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <!-- Summary Cards -->
+            <section class="summary-section">
+                <div class="summary-card">
+                    <div class="card-icon online">
+                        <i class="fas fa-server"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>Storage Systems</h3>
+                        <p class="card-value" id="totalStorages">0</p>
+                        <span class="card-status online" id="onlineStorages">0 online</span>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="card-icon">
+                        <i class="fas fa-hdd"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>Total Disks</h3>
+                        <p class="card-value" id="totalDisks">0</p>
+                        <span class="card-status" id="healthyDisks">0 healthy</span>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="card-icon">
+                        <i class="fas fa-folder"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>Total Volumes</h3>
+                        <p class="card-value" id="totalVolumes">0</p>
+                        <span class="card-status" id="totalCapacity">-- TB</span>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="card-icon">
+                        <i class="fas fa-chart-pie"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>Used Storage</h3>
+                        <p class="card-value" id="usedStorage">-- TB</p>
+                        <span class="card-status" id="avgUsage"></span>
+                    </div>
+                </div>
+
+
+                <div class="summary-card">
+                    <div class="card-icon alert">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>Active Alerts</h3>
+                        <p class="card-value" id="totalAlerts">0</p>
+                        <span class="card-status alert" id="alertStatus">No alerts</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Storage Systems -->
+            <section class="storage-systems-section">
+                <h2><i class="fas fa-database"></i> Storage Systems</h2>
+                <div id="storageSystemsContainer" class="storage-grid">
+                    <!-- Storage cards will be dynamically inserted here -->
+                </div>
+            </section>
+
+            <!-- Alerts Detail Modal -->
+            <div id="alertsModal" class="modal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2><i class="fas fa-bell"></i> Active Alerts</h2>
+                        <button class="modal-close">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="alertsList" class="alerts-list">
+                            <!-- Alerts will be dynamically inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Storage Detail Modal -->
+            <div id="storageDetailModal" class="modal">
+                <div class="modal-content modal-large">
+                    <div class="modal-header">
+                        <h2><i class="fas fa-server"></i> <span id="storageDetailName">Storage Details</span></h2>
+                        <button class="modal-close">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="storageDetailContent">
+                            <!-- Detail content will be dynamically inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="dashboard-footer">
+            <p>&copy; 2026 NetApp Storage Monitoring | Auto-refresh: <span id="autoRefreshStatus">Enabled</span></p>
+        </footer>
+    </div>
+
+    <script>
+        // Pass base_path to JavaScript
+        window.BASE_PATH = "{{ base_path }}";
+    </script>
+    <script src="{{ base_path }}/static/js/dashboard.js"></script>
+    <script src="{{ base_path }}/static/js/storage-management.js"></script>
+
+    <!-- <script src="/static/js/dashboard.js"></script> -->
+
+</body>
+</html>
