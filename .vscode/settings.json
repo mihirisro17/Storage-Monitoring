@@ -1,0 +1,7 @@
+{
+    "workbench.colorCustomizations": {
+        "statusBar.background": "#99336e",
+        "statusBar.foreground": "#ffffff",
+        "sash.hoverBorder": "#99336e"
+    }
+}

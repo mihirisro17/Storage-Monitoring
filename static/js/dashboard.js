@@ -31,168 +31,186 @@ function initializeEventListeners() {
   });
 
   // Modal close buttons
-  document.querySelectorAll(".modal-close").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.target.closest(".modal").classList.remove("active");
-    });
-  });
+  //   document.querySelectorAll(".modal-close").forEach((btn) => {
+  //     btn.addEventListener("click", (e) => {
+  //       e.target.closest(".modal").classList.remove("active");
+  //     });
+  //   });
 
-  // Close modal on outside click
-  document.querySelectorAll(".modal").forEach((modal) => {
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) {
-        modal.classList.remove("active");
-      }
-    });
-  });
+  //   // Close modal on outside click
+  //   document.querySelectorAll(".modal").forEach((modal) => {
+  //     modal.addEventListener("click", (e) => {
+  //       if (e.target === modal) {
+  //         modal.classList.remove("active");
+  //       }
+  //     });
+  //   });
 }
 
 // Update overview statistics
 function updateOverview(storages) {
-    const totalStorages = storages.length;
-    const onlineStorages = storages.filter(s => s.status === 'online').length;
-    const offlineStorages = totalStorages - onlineStorages;
-    
-    // Calculate total capacity from volumes with detailed logging
-    let totalCapacityTB = 0;
-    let totalUsedTB = 0;
-    let volumeCount = 0;
-    let parsedCount = 0;
-    
-    console.log('=== Starting capacity calculation ===');
-    
-    storages.forEach((storage, storageIdx) => {
-        if (storage.volumes && Array.isArray(storage.volumes)) {
-            console.log(`Storage ${storageIdx} (${storage.name}): ${storage.volumes.length} volumes`);
-            
-            storage.volumes.forEach((volume, volIdx) => {
-                volumeCount++;
-                
-                const sizeStr = volume.size;
-                console.log(`  Volume ${volIdx}: ${volume.name} = ${sizeStr}`);
-                
-                if (!sizeStr || sizeStr === 'N/A' || sizeStr === 'invalid') {
-                    console.log(`    ⚠️ Skipped - invalid size`);
-                    return;
-                }
-                
-                try {
-                    // Extract number and unit
-                    const match = sizeStr.toString().trim().match(/^([\d.]+)\s*([A-Za-z]+)$/);
-                    
-                    if (match) {
-                        const value = parseFloat(match[1]);
-                        const unit = match[2].toUpperCase();
-                        
-                        console.log(`    Parsed: ${value} ${unit}`);
-                        
-                        if (!isNaN(value) && value > 0) {
-                            let sizeInTB = 0;
-                            
-                            switch(unit) {
-                                case 'TB':
-                                    sizeInTB = value;
-                                    break;
-                                case 'GB':
-                                    sizeInTB = value / 1024;
-                                    break;
-                                case 'MB':
-                                    sizeInTB = value / (1024 * 1024);
-                                    break;
-                                case 'KB':
-                                    sizeInTB = value / (1024 * 1024 * 1024);
-                                    break;
-                                case 'PB':
-                                    sizeInTB = value * 1024;
-                                    break;
-                                default:
-                                    console.warn(`    ⚠️ Unknown unit: ${unit}`);
-                            }
-                            
-                            if (sizeInTB > 0) {
-                                totalCapacityTB += sizeInTB;
-                                parsedCount++;
-                                
-                                const usedPercent = parseFloat(volume.used_percent) || 0;
-                                totalUsedTB += (sizeInTB * usedPercent / 100);
-                                
-                                console.log(`    ✓ Added ${sizeInTB.toFixed(3)} TB (total now: ${totalCapacityTB.toFixed(2)} TB)`);
-                            }
-                        }
-                    } else {
-                        console.log(`    ⚠️ No match for: ${sizeStr}`);
-                    }
-                } catch (e) {
-                    console.error(`    ❌ Error:`, e);
-                }
-            });
-        }
-    });
-    
-    console.log(`=== Calculation complete ===`);
-    console.log(`Total volumes: ${volumeCount}, Parsed: ${parsedCount}`);
-    console.log(`Total capacity: ${totalCapacityTB} TB`);
-    console.log(`Total used: ${totalUsedTB} TB`);
-    
-    // Calculate totals
-    const totalVolumes = storages.reduce((sum, s) => sum + (s.volumes?.length || 0), 0);
-    const totalDisks = storages.reduce((sum, s) => sum + (s.disk_info?.total_disks || 0), 0);
-    const healthyDisks = storages.reduce((sum, s) => sum + (s.disk_info?.healthy_disks || 0), 0);
-    const failedDisks = totalDisks - healthyDisks;
-    
-    const avgUsage = storages.length > 0
-        ? storages.reduce((sum, s) => sum + (parseFloat(s.avg_usage) || 0), 0) / storages.length
-        : 0;
-    
-    // Format capacity display
-    let capacityDisplay = 'Calculating...';
-    let usedDisplay = '0 TB';
-    let usedPercent = 0;
-    
-    if (totalCapacityTB > 0 && !isNaN(totalCapacityTB)) {
-        if (totalCapacityTB >= 1000) {
-            capacityDisplay = `${(totalCapacityTB / 1024).toFixed(2)} PB`;
-        } else if (totalCapacityTB >= 1) {
-            capacityDisplay = `${totalCapacityTB.toFixed(2)} TB`;
-        } else if (totalCapacityTB >= 0.001) {
-            capacityDisplay = `${(totalCapacityTB * 1024).toFixed(2)} GB`;
-        } else {
-            capacityDisplay = `${(totalCapacityTB * 1024 * 1024).toFixed(2)} MB`;
-        }
-        
-        if (totalUsedTB > 0 && !isNaN(totalUsedTB)) {
-            if (totalUsedTB >= 1000) {
-                usedDisplay = `${(totalUsedTB / 1024).toFixed(2)} PB`;
-            } else if (totalUsedTB >= 1) {
-                usedDisplay = `${totalUsedTB.toFixed(2)} TB`;
-            } else {
-                usedDisplay = `${(totalUsedTB * 1024).toFixed(2)} GB`;
-            }
-            
-            usedPercent = ((totalUsedTB / totalCapacityTB) * 100).toFixed(1);
-        }
-    } else {
-        capacityDisplay = '0 TB';
-        console.warn('⚠️ Total capacity is 0 or NaN!');
-    }
-    
-    console.log(`Final display: ${capacityDisplay}`);
-    
-    // Update DOM
-    document.getElementById('totalStorages').textContent = totalStorages;
-    document.getElementById('onlineStorages').textContent = onlineStorages;
-    document.getElementById('offlineStorages').textContent = offlineStorages;
-    document.getElementById('totalCapacity').textContent = capacityDisplay;
-    document.getElementById('usedStorage').textContent = `${usedDisplay} (${usedPercent}%)`;
-    document.getElementById('totalVolumes').textContent = totalVolumes;
-    document.getElementById('totalDisks').textContent = totalDisks;
-    document.getElementById('healthyDisks').textContent = healthyDisks;
-    document.getElementById('failedDisks').textContent = failedDisks;
-    document.getElementById('avgUsage').textContent = `${avgUsage.toFixed(1)}%`;
-    
-    updateDiskHealthIndicator(healthyDisks, failedDisks);
-}
+  const totalStorages = storages.length;
+  const onlineStorages = storages.filter((s) => s.status === "online").length;
+  const offlineStorages = totalStorages - onlineStorages;
 
+  // Calculate total capacity from volumes with detailed logging
+  let totalCapacityTB = 0;
+  let totalUsedTB = 0;
+  let volumeCount = 0;
+  let parsedCount = 0;
+
+  console.log("=== Starting capacity calculation ===");
+
+  storages.forEach((storage, storageIdx) => {
+    if (storage.volumes && Array.isArray(storage.volumes)) {
+      console.log(
+        `Storage ${storageIdx} (${storage.name}): ${storage.volumes.length} volumes`,
+      );
+
+      storage.volumes.forEach((volume, volIdx) => {
+        volumeCount++;
+
+        const sizeStr = volume.size;
+        console.log(`  Volume ${volIdx}: ${volume.name} = ${sizeStr}`);
+
+        if (!sizeStr || sizeStr === "N/A" || sizeStr === "invalid") {
+          console.log(`    ⚠️ Skipped - invalid size`);
+          return;
+        }
+
+        try {
+          // Extract number and unit
+          const match = sizeStr
+            .toString()
+            .trim()
+            .match(/^([\d.]+)\s*([A-Za-z]+)$/);
+
+          if (match) {
+            const value = parseFloat(match[1]);
+            const unit = match[2].toUpperCase();
+
+            console.log(`    Parsed: ${value} ${unit}`);
+
+            if (!isNaN(value) && value > 0) {
+              let sizeInTB = 0;
+
+              switch (unit) {
+                case "TB":
+                  sizeInTB = value;
+                  break;
+                case "GB":
+                  sizeInTB = value / 1024;
+                  break;
+                case "MB":
+                  sizeInTB = value / (1024 * 1024);
+                  break;
+                case "KB":
+                  sizeInTB = value / (1024 * 1024 * 1024);
+                  break;
+                case "PB":
+                  sizeInTB = value * 1024;
+                  break;
+                default:
+                  console.warn(`    ⚠️ Unknown unit: ${unit}`);
+              }
+
+              if (sizeInTB > 0) {
+                totalCapacityTB += sizeInTB;
+                parsedCount++;
+
+                const usedPercent = parseFloat(volume.used_percent) || 0;
+                totalUsedTB += (sizeInTB * usedPercent) / 100;
+
+                console.log(
+                  `    ✓ Added ${sizeInTB.toFixed(3)} TB (total now: ${totalCapacityTB.toFixed(2)} TB)`,
+                );
+              }
+            }
+          } else {
+            console.log(`    ⚠️ No match for: ${sizeStr}`);
+          }
+        } catch (e) {
+          console.error(`    ❌ Error:`, e);
+        }
+      });
+    }
+  });
+
+  console.log(`=== Calculation complete ===`);
+  console.log(`Total volumes: ${volumeCount}, Parsed: ${parsedCount}`);
+  console.log(`Total capacity: ${totalCapacityTB} TB`);
+  console.log(`Total used: ${totalUsedTB} TB`);
+
+  // Calculate totals
+  const totalVolumes = storages.reduce(
+    (sum, s) => sum + (s.volumes?.length || 0),
+    0,
+  );
+  const totalDisks = storages.reduce(
+    (sum, s) => sum + (s.disk_info?.total_disks || 0),
+    0,
+  );
+  const healthyDisks = storages.reduce(
+    (sum, s) => sum + (s.disk_info?.healthy_disks || 0),
+    0,
+  );
+  const failedDisks = totalDisks - healthyDisks;
+
+  const avgUsage =
+    storages.length > 0
+      ? storages.reduce((sum, s) => sum + (parseFloat(s.avg_usage) || 0), 0) /
+        storages.length
+      : 0;
+
+  // Format capacity display
+  let capacityDisplay = "Calculating...";
+  let usedDisplay = "0 TB";
+  let usedPercent = 0;
+
+  if (totalCapacityTB > 0 && !isNaN(totalCapacityTB)) {
+    if (totalCapacityTB >= 1000) {
+      capacityDisplay = `${(totalCapacityTB / 1024).toFixed(2)} PB`;
+    } else if (totalCapacityTB >= 1) {
+      capacityDisplay = `${totalCapacityTB.toFixed(2)} TB`;
+    } else if (totalCapacityTB >= 0.001) {
+      capacityDisplay = `${(totalCapacityTB * 1024).toFixed(2)} GB`;
+    } else {
+      capacityDisplay = `${(totalCapacityTB * 1024 * 1024).toFixed(2)} MB`;
+    }
+
+    if (totalUsedTB > 0 && !isNaN(totalUsedTB)) {
+      if (totalUsedTB >= 1000) {
+        usedDisplay = `${(totalUsedTB / 1024).toFixed(2)} PB`;
+      } else if (totalUsedTB >= 1) {
+        usedDisplay = `${totalUsedTB.toFixed(2)} TB`;
+      } else {
+        usedDisplay = `${(totalUsedTB * 1024).toFixed(2)} GB`;
+      }
+
+      usedPercent = ((totalUsedTB / totalCapacityTB) * 100).toFixed(1);
+    }
+  } else {
+    capacityDisplay = "0 TB";
+    console.warn("⚠️ Total capacity is 0 or NaN!");
+  }
+
+  console.log(`Final display: ${capacityDisplay}`);
+
+  // Update DOM
+  document.getElementById("totalStorages").textContent = totalStorages;
+  document.getElementById("onlineStorages").textContent = onlineStorages;
+  //   document.getElementById("offlineStorages").textContent = offlineStorages;
+  document.getElementById("totalCapacity").textContent = capacityDisplay;
+  document.getElementById("usedStorage").textContent =
+    `${usedDisplay} (${usedPercent}%)`;
+  document.getElementById("totalVolumes").textContent = totalVolumes;
+  document.getElementById("totalDisks").textContent = totalDisks;
+  document.getElementById("healthyDisks").textContent = healthyDisks;
+  //   document.getElementById("failedDisks").textContent = failedDisks;
+  document.getElementById("avgUsage").textContent = `${avgUsage.toFixed(1)}%`;
+
+  updateDiskHealthIndicator(healthyDisks, failedDisks);
+}
 
 // Update disk health indicator color
 function updateDiskHealthIndicator(healthy, failed) {
@@ -214,41 +232,39 @@ function updateDiskHealthIndicator(healthy, failed) {
 
 // Load all dashboard data
 async function loadDashboardData() {
-    try {
-        // Show loading state
-        showLoading(true);
-        
-        console.log('Fetching from:', `${API_BASE}/storages`, `${API_BASE}/alerts`);
-        
-        // Fetch data
-        const [storagesResponse, alertsResponse] = await Promise.all([
-            fetch(`${API_BASE}/storages`),
-            fetch(`${API_BASE}/alerts`)
-        ]);
-        
-        const storagesResult = await storagesResponse.json();
-        const alertsResult = await alertsResponse.json();
-        
-        if (storagesResult.success) {
-            storageData = storagesResult.data;
-            updateDashboard();
-        }
-        
-        if (alertsResult.success) {
-            alertsData = alertsResult.alerts;
-            updateAlertBanner(alertsResult.summary);
-        }
-        
-        updateLastUpdateTime();
-        showLoading(false);
-        
-    } catch (error) {
-        console.error('Error loading dashboard data:', error);
-        showNotification('Failed to load data: ' + error.message, 'error');
-        showLoading(false);
-    }
-}
+  try {
+    // Show loading state
+    showLoading(true);
 
+    console.log("Fetching from:", `${API_BASE}/storages`, `${API_BASE}/alerts`);
+
+    // Fetch data
+    const [storagesResponse, alertsResponse] = await Promise.all([
+      fetch(`${API_BASE}/storages`),
+      fetch(`${API_BASE}/alerts`),
+    ]);
+
+    const storagesResult = await storagesResponse.json();
+    const alertsResult = await alertsResponse.json();
+
+    if (storagesResult.success) {
+      storageData = storagesResult.data;
+      updateDashboard();
+    }
+
+    if (alertsResult.success) {
+      alertsData = alertsResult.alerts;
+      updateAlertBanner(alertsResult.summary);
+    }
+
+    updateLastUpdateTime();
+    showLoading(false);
+  } catch (error) {
+    console.error("Error loading dashboard data:", error);
+    showNotification("Failed to load data: " + error.message, "error");
+    showLoading(false);
+  }
+}
 
 // Update dashboard display
 function updateDashboard() {
@@ -256,15 +272,15 @@ function updateDashboard() {
   updateStorageGrid();
 }
 // Show notification
-function showNotification(message, type = 'info') {
-    console.log(`[${type.toUpperCase()}] ${message}`);
-    
-    // Create notification element if it doesn't exist
-    let notification = document.getElementById('notification');
-    if (!notification) {
-        notification = document.createElement('div');
-        notification.id = 'notification';
-        notification.style.cssText = `
+function showNotification(message, type = "info") {
+  console.log(`[${type.toUpperCase()}] ${message}`);
+
+  // Create notification element if it doesn't exist
+  let notification = document.getElementById("notification");
+  if (!notification) {
+    notification = document.createElement("div");
+    notification.id = "notification";
+    notification.style.cssText = `
             position: fixed;
             top: 20px;
             right: 20px;
@@ -277,146 +293,167 @@ function showNotification(message, type = 'info') {
             max-width: 400px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
         `;
-        document.body.appendChild(notification);
-    }
-    
-    // Set color based on type
-    const colors = {
-        'info': '#3b82f6',
-        'success': '#10b981',
-        'error': '#ef4444',
-        'warning': '#f59e0b'
-    };
-    
-    notification.style.backgroundColor = colors[type] || colors['info'];
-    notification.textContent = message;
-    notification.style.display = 'block';
-    
-    // Auto hide after 3 seconds
-    setTimeout(() => {
-        notification.style.display = 'none';
-    }, 3000);
-}
+    document.body.appendChild(notification);
+  }
 
+  // Set color based on type
+  const colors = {
+    info: "#3b82f6",
+    success: "#10b981",
+    error: "#ef4444",
+    warning: "#f59e0b",
+  };
+
+  notification.style.backgroundColor = colors[type] || colors["info"];
+  notification.textContent = message;
+  notification.style.display = "block";
+
+  // Auto hide after 3 seconds
+  setTimeout(() => {
+    notification.style.display = "none";
+  }, 3000);
+}
 
 // Update summary cards with safe DOM updates
 function updateSummaryCards() {
-    const onlineStorages = storageData.filter(s => s.status === 'online').length;
-    const totalDisks = storageData.reduce((sum, s) => sum + (s.disk_info?.total_disks || 0), 0);
-    const healthyDisks = storageData.reduce((sum, s) => sum + (s.disk_info?.healthy_disks || 0), 0);
-    const totalVolumes = storageData.reduce((sum, s) => sum + (s.volumes?.length || 0), 0);
-    
-    // Calculate total capacity from volumes
-    let totalCapacityTB = 0;
-    let totalUsedTB = 0;
-    
-    storageData.forEach(storage => {
-        if (storage.volumes && Array.isArray(storage.volumes)) {
-            storage.volumes.forEach(volume => {
-                try {
-                    const sizeStr = (volume.size || '0GB').toString().trim();
-                    const match = sizeStr.match(/^([\d.]+)\s*([A-Za-z]+)$/);
-                    
-                    if (match) {
-                        const value = parseFloat(match[1]);
-                        const unit = match[2].toUpperCase();
-                        
-                        if (!isNaN(value) && value > 0) {
-                            let sizeInTB = 0;
-                            
-                            switch(unit) {
-                                case 'TB':
-                                    sizeInTB = value;
-                                    break;
-                                case 'GB':
-                                    sizeInTB = value / 1024;
-                                    break;
-                                case 'MB':
-                                    sizeInTB = value / (1024 * 1024);
-                                    break;
-                                case 'PB':
-                                    sizeInTB = value * 1024;
-                                    break;
-                            }
-                            
-                            if (sizeInTB > 0) {
-                                totalCapacityTB += sizeInTB;
-                                const usedPercent = parseFloat(volume.used_percent) || 0;
-                                totalUsedTB += (sizeInTB * usedPercent / 100);
-                            }
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Error parsing volume:', volume.name, volume.size, e);
-                }
-            });
-        }
-    });
-    
-    // Format capacity display
-    let capacityDisplay = '0 TB';
-    let usedDisplay = '0 TB';
-    let usedPercent = 0;
-    
-    if (totalCapacityTB > 0 && !isNaN(totalCapacityTB)) {
-        if (totalCapacityTB >= 1000) {
-            capacityDisplay = `${(totalCapacityTB / 1024).toFixed(2)} PB`;
-        } else if (totalCapacityTB >= 1) {
-            capacityDisplay = `${totalCapacityTB.toFixed(2)} TB`;
-        } else if (totalCapacityTB >= 0.001) {
-            capacityDisplay = `${(totalCapacityTB * 1024).toFixed(2)} GB`;
-        }
-        
-        if (totalUsedTB > 0 && !isNaN(totalUsedTB)) {
-            if (totalUsedTB >= 1000) {
-                usedDisplay = `${(totalUsedTB / 1024).toFixed(2)} PB`;
-            } else if (totalUsedTB >= 1) {
-                usedDisplay = `${totalUsedTB.toFixed(2)} TB`;
-            } else {
-                usedDisplay = `${(totalUsedTB * 1024).toFixed(2)} GB`;
+  const onlineStorages = storageData.filter(
+    (s) => s.status === "online",
+  ).length;
+  const totalDisks = storageData.reduce(
+    (sum, s) => sum + (s.disk_info?.total_disks || 0),
+    0,
+  );
+  const healthyDisks = storageData.reduce(
+    (sum, s) => sum + (s.disk_info?.healthy_disks || 0),
+    0,
+  );
+  const totalVolumes = storageData.reduce(
+    (sum, s) => sum + (s.volumes?.length || 0),
+    0,
+  );
+
+  // Calculate total capacity from volumes
+  let totalCapacityTB = 0;
+  let totalUsedTB = 0;
+
+  storageData.forEach((storage) => {
+    if (storage.volumes && Array.isArray(storage.volumes)) {
+      storage.volumes.forEach((volume) => {
+        try {
+          const sizeStr = (volume.size || "0GB").toString().trim();
+          const match = sizeStr.match(/^([\d.]+)\s*([A-Za-z]+)$/);
+
+          if (match) {
+            const value = parseFloat(match[1]);
+            const unit = match[2].toUpperCase();
+
+            if (!isNaN(value) && value > 0) {
+              let sizeInTB = 0;
+
+              switch (unit) {
+                case "TB":
+                  sizeInTB = value;
+                  break;
+                case "GB":
+                  sizeInTB = value / 1024;
+                  break;
+                case "MB":
+                  sizeInTB = value / (1024 * 1024);
+                  break;
+                case "PB":
+                  sizeInTB = value * 1024;
+                  break;
+              }
+
+              if (sizeInTB > 0) {
+                totalCapacityTB += sizeInTB;
+                const usedPercent = parseFloat(volume.used_percent) || 0;
+                totalUsedTB += (sizeInTB * usedPercent) / 100;
+              }
             }
-            
-            usedPercent = ((totalUsedTB / totalCapacityTB) * 100).toFixed(1);
+          }
+        } catch (e) {
+          console.warn("Error parsing volume:", volume.name, volume.size, e);
         }
+      });
     }
-    
-    console.log(`Total capacity: ${totalCapacityTB.toFixed(2)} TB = ${capacityDisplay}`);
-    
-    // Safe DOM updates - only update if element exists
-    const updateElement = (id, value) => {
-        const element = document.getElementById(id);
-        if (element) {
-            element.textContent = value;
-        } else {
-            console.warn(`Element not found: ${id}`);
-        }
-    };
-    
-    updateElement('totalStorages', storageData.length);
-    updateElement('onlineStorages', `${onlineStorages} online`);
-    updateElement('totalDisks', totalDisks);
-    updateElement('healthyDisks', `${healthyDisks} healthy`);
-    updateElement('totalVolumes', totalVolumes);
-    updateElement('totalCapacity', capacityDisplay);
-    updateElement('usedStorage', `${usedDisplay} (${usedPercent}%)`);
-    
-    // Update alerts
-    const totalAlerts = alertsData?.length || 0;
-    updateElement('totalAlerts', totalAlerts);
-    
-    const alertStatus = document.getElementById('alertStatus');
-    if (alertStatus) {
-        if (totalAlerts > 0) {
-            alertStatus.textContent = `${totalAlerts} active`;
-            alertStatus.classList.add('alert');
-        } else {
-            alertStatus.textContent = 'No alerts';
-            alertStatus.classList.remove('alert');
-        }
+  });
+
+  // Format capacity display
+  let capacityDisplay = "0 TB";
+  let usedDisplay = "0 TB";
+  let usedPercent = 0;
+
+  if (totalCapacityTB > 0 && !isNaN(totalCapacityTB)) {
+    if (totalCapacityTB >= 1000) {
+      capacityDisplay = `${(totalCapacityTB / 1024).toFixed(2)} PB`;
+    } else if (totalCapacityTB >= 1) {
+      capacityDisplay = `${totalCapacityTB.toFixed(2)} TB`;
+    } else if (totalCapacityTB >= 0.001) {
+      capacityDisplay = `${(totalCapacityTB * 1024).toFixed(2)} GB`;
     }
+
+    if (totalUsedTB > 0 && !isNaN(totalUsedTB)) {
+      if (totalUsedTB >= 1000) {
+        usedDisplay = `${(totalUsedTB / 1024).toFixed(2)} PB`;
+      } else if (totalUsedTB >= 1) {
+        usedDisplay = `${totalUsedTB.toFixed(2)} TB`;
+      } else {
+        usedDisplay = `${(totalUsedTB * 1024).toFixed(2)} GB`;
+      }
+
+      usedPercent = ((totalUsedTB / totalCapacityTB) * 100).toFixed(1);
+    }
+  }
+
+  console.log(
+    `Total capacity: ${totalCapacityTB.toFixed(2)} TB = ${capacityDisplay}`,
+  );
+
+  // Safe DOM updates - only update if element exists
+  const updateElement = (id, value) => {
+    const element = document.getElementById(id);
+    if (element) {
+      element.textContent = value;
+    } else {
+      console.warn(`Element not found: ${id}`);
+    }
+  };
+
+  updateElement("totalStorages", storageData.length);
+  updateElement("onlineStorages", `${onlineStorages} online`);
+  updateElement("totalDisks", totalDisks);
+  updateElement("healthyDisks", `${healthyDisks} healthy`);
+  updateElement("totalVolumes", totalVolumes);
+  updateElement("totalCapacity", capacityDisplay);
+  updateElement("usedStorage", `${usedDisplay} (${usedPercent}%)`);
+
+  // Update alerts
+  const totalAlerts = alertsData?.length || 0;
+  updateElement("totalAlerts", totalAlerts);
+
+  const alertStatus = document.getElementById("alertStatus");
+  if (alertStatus) {
+    if (totalAlerts > 0) {
+      alertStatus.textContent = `${totalAlerts} active`;
+      alertStatus.classList.add("alert");
+    } else {
+      alertStatus.textContent = "No alerts";
+      alertStatus.classList.remove("alert");
+    }
+  }
+
+  // Update sidebar badge
+  const sidebarBadge = document.getElementById("sidebarAlertBadge");
+  if (sidebarBadge) {
+    if (totalAlerts > 0) {
+      sidebarBadge.textContent = totalAlerts;
+      sidebarBadge.style.display = "inline-block";
+    } else {
+      sidebarBadge.style.display = "none";
+    }
+  }
 }
-
-
 
 // Update storage grid
 function updateStorageGrid() {
@@ -453,7 +490,7 @@ function createStorageCard(storage) {
     avgUsage =
       storage.aggregates.reduce(
         (sum, agg) => sum + (agg.used_percent || 0),
-        0
+        0,
       ) / storage.aggregates.length;
     usageSource = "aggregates";
   } else if (storage.volumes && storage.volumes.length > 0) {
@@ -513,8 +550,8 @@ function createStorageCard(storage) {
                 <div class="metric-item">
                     <span class="metric-label">Avg Usage</span>
                     <span class="metric-value ${usageClass}">${avgUsage.toFixed(
-                1
-              )}%</span>
+                      1,
+                    )}%</span>
                     <div class="progress-bar-container">
                         <div class="progress-bar ${progressClass}" style="width: ${avgUsage}%"></div>
                     </div>
@@ -1109,7 +1146,7 @@ function showStorageDetail(storage) {
                                 <span class="detail-label">${type}</span>
                                 <span class="detail-value">${count} disks</span>
                             </div>
-                        `
+                        `,
                           )
                           .join("")}
                     </div>
@@ -1138,7 +1175,7 @@ function showStorageDetail(storage) {
                                 : ""
                             }
                             <button onclick='exportDiskDetailsToCSV(${JSON.stringify(
-                              storage.name
+                              storage.name,
                             )}, ${JSON.stringify(storage.disk_info.disks)})' 
                                     style="background: #10b981; color: white; border: none; padding: 5px 15px; border-radius: 4px; cursor: pointer; font-size: 12px;">
                                 <i class="fas fa-download"></i> Export CSV
@@ -1159,14 +1196,14 @@ function showStorageDetail(storage) {
                             <strong style="font-size: 12px; color: var(--text-secondary);">Disks by Aggregate:</strong>
                             <div style="margin-top: 5px; display: flex; flex-wrap: wrap; gap: 10px;">
                                 ${Object.entries(
-                                  storage.disk_info.disk_by_aggregate
+                                  storage.disk_info.disk_by_aggregate,
                                 )
                                   .map(
                                     ([agg, count]) => `
                                     <span style="background: white; padding: 4px 10px; border-radius: 12px; font-size: 11px; border: 1px solid #dee2e6;">
                                         <strong>${agg}:</strong> ${count} disks
                                     </span>
-                                `
+                                `,
                                   )
                                   .join("")}
                             </div>
@@ -1213,28 +1250,28 @@ function showStorageDetail(storage) {
                                       disk.state === "online"
                                         ? "text-success"
                                         : disk.state === "spare"
-                                        ? "text-warning"
-                                        : "text-danger";
+                                          ? "text-warning"
+                                          : "text-danger";
                                     const stateIcon =
                                       disk.state === "online"
                                         ? "fa-check-circle"
                                         : disk.state === "spare"
-                                        ? "fa-circle"
-                                        : "fa-exclamation-circle";
+                                          ? "fa-circle"
+                                          : "fa-exclamation-circle";
 
                                     const containerBg =
                                       disk.container_type === "spare"
                                         ? "#fff3cd"
                                         : disk.container_type === "aggregate"
-                                        ? "#d1ecf1"
-                                        : "#f8f9fa";
+                                          ? "#d1ecf1"
+                                          : "#f8f9fa";
 
                                     const rowBg =
                                       disk.state === "spare"
                                         ? "#fffbeb"
                                         : disk.state !== "online"
-                                        ? "#fff5f5"
-                                        : "";
+                                          ? "#fff5f5"
+                                          : "";
 
                                     if (storage.type === "netapp") {
                                       return `
@@ -1324,7 +1361,7 @@ function showStorageDetail(storage) {
   if (storage.aggregates && storage.aggregates.length > 0) {
     const validAggregates = storage.aggregates.filter(
       (agg) =>
-        agg.name && agg.name !== "Error:" && agg.size && agg.size !== "invalid"
+        agg.name && agg.name !== "Error:" && agg.size && agg.size !== "invalid",
     );
 
     if (validAggregates.length > 0) {
@@ -1359,8 +1396,8 @@ function showStorageDetail(storage) {
                                           agg.used_percent >= 90
                                             ? "text-danger"
                                             : agg.used_percent >= 80
-                                            ? "text-warning"
-                                            : "text-success"
+                                              ? "text-warning"
+                                              : "text-success"
                                         }">
                                             <strong>${
                                               agg.used_percent
@@ -1371,8 +1408,8 @@ function showStorageDetail(storage) {
                                               agg.used_percent >= 90
                                                 ? "critical"
                                                 : agg.used_percent >= 80
-                                                ? "warning"
-                                                : ""
+                                                  ? "warning"
+                                                  : ""
                                             }" 
                                                  style="width: ${
                                                    agg.used_percent
@@ -1395,7 +1432,7 @@ function showStorageDetail(storage) {
                                             <span style="background: ${
                                               agg.raid_status === "normal" ||
                                               agg.raid_status?.includes(
-                                                "normal"
+                                                "normal",
                                               )
                                                 ? "#d4edda"
                                                 : "#f8d7da"
@@ -1410,7 +1447,7 @@ function showStorageDetail(storage) {
                                         : ""
                                     }
                                 </tr>
-                            `
+                            `,
                               )
                               .join("")}
                         </tbody>
@@ -1435,22 +1472,22 @@ function showStorageDetail(storage) {
   if (storage.volumes && storage.volumes.length > 0) {
     const validVolumes = storage.volumes.filter(
       (vol) =>
-        vol.name && vol.size && vol.size !== "invalid" && vol.size !== "N/A"
+        vol.name && vol.size && vol.size !== "invalid" && vol.size !== "N/A",
     );
 
     if (validVolumes.length > 0) {
       const sortedVolumes = [...validVolumes].sort(
-        (a, b) => (b.used_percent || 0) - (a.used_percent || 0)
+        (a, b) => (b.used_percent || 0) - (a.used_percent || 0),
       );
 
       const criticalVolumes = sortedVolumes.filter(
-        (v) => (v.used_percent || 0) >= 90
+        (v) => (v.used_percent || 0) >= 90,
       );
       const warningVolumes = sortedVolumes.filter(
-        (v) => (v.used_percent || 0) >= 80 && (v.used_percent || 0) < 90
+        (v) => (v.used_percent || 0) >= 80 && (v.used_percent || 0) < 90,
       );
       const normalVolumes = sortedVolumes.filter(
-        (v) => (v.used_percent || 0) < 80
+        (v) => (v.used_percent || 0) < 80,
       );
 
       // Calculate total size with better error handling
@@ -1494,7 +1531,7 @@ function showStorageDetail(storage) {
         validVolumes.length > 0
           ? validVolumes.reduce(
               (sum, vol) => sum + (parseFloat(vol.used_percent) || 0),
-              0
+              0,
             ) / validVolumes.length
           : 0;
 
@@ -1543,7 +1580,7 @@ function showStorageDetail(storage) {
                     <div style="text-align: center; padding: 10px; background: #f0fdf4; border-radius: 6px;">
                         <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 5px; font-weight: 600;">AVG USAGE</div>
                         <div style="font-size: 24px; font-weight: 700; color: var(--success-color);">${avgUsage.toFixed(
-                          1
+                          1,
                         )}%</div>
                     </div>
                 </div>
@@ -1616,7 +1653,7 @@ function showStorageDetail(storage) {
                                             </span>
                                         </td>
                                     </tr>
-                                `
+                                `,
                                   )
                                   .join("")}
                             </tbody>
@@ -1694,7 +1731,7 @@ function showStorageDetail(storage) {
                                             </span>
                                         </td>
                                     </tr>
-                                `
+                                `,
                                   )
                                   .join("")}
                             </tbody>
@@ -1775,7 +1812,7 @@ function showStorageDetail(storage) {
                                                 </span>
                                             </td>
                                         </tr>
-                                    `
+                                    `,
                                       )
                                       .join("")}
                                 </tbody>
@@ -1894,28 +1931,27 @@ function exportDiskDetailsToCSV(storageName, disks) {
 
 // Update alert banner
 function updateAlertBanner(summary) {
-    const banner = document.getElementById('alertBanner');
-    const criticalCount = document.getElementById('criticalCount');
-    const warningCount = document.getElementById('warningCount');
-    
-    if (!banner || !criticalCount || !warningCount) {
-        console.warn('Alert banner elements not found');
-        return;
-    }
-    
-    const critical = summary?.CRITICAL || 0;
-    const warning = summary?.WARNING || 0;
-    
-    criticalCount.textContent = critical;
-    warningCount.textContent = warning;
-    
-    if (critical > 0 || warning > 0) {
-        banner.style.display = 'block';
-    } else {
-        banner.style.display = 'none';
-    }
-}
+  const banner = document.getElementById("alertBanner");
+  const criticalCount = document.getElementById("criticalCount");
+  const warningCount = document.getElementById("warningCount");
 
+  if (!banner || !criticalCount || !warningCount) {
+    console.warn("Alert banner elements not found");
+    return;
+  }
+
+  const critical = summary?.CRITICAL || 0;
+  const warning = summary?.WARNING || 0;
+
+  criticalCount.textContent = critical;
+  warningCount.textContent = warning;
+
+  if (critical > 0 || warning > 0) {
+    banner.style.display = "block";
+  } else {
+    banner.style.display = "none";
+  }
+}
 
 // Show alerts modal
 function showAlertsModal() {
@@ -1941,11 +1977,11 @@ function showAlertsModal() {
                     </div>
                     <div class="alert-message">${alert.message}</div>
                     <div class="alert-time">${new Date(
-                      alert.timestamp
+                      alert.timestamp,
                     ).toLocaleString()}</div>
                 </div>
             </div>
-        `
+        `,
       )
       .join("");
   }

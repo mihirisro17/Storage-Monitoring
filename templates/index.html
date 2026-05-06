@@ -1,71 +1,1287 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Storage Monitoring Dashboard</title>
-    <link rel="stylesheet" href="{{ base_path }}/static/css/style.css">
-    <link rel="stylesheet" href="{{ base_path }}/static/css/all.min.css">
-    <!-- <link rel="stylesheet" href="/static/css/style.css"> -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ─── CSS Variables ─────────────────────────────────────── */
+        :root {
+            --primary-color: #0066cc;
+            --secondary-color: #00a3e0;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --info-color: #17a2b8;
+
+            /* Sidebar */
+            --sidebar-bg: #0f1117;
+            --sidebar-width: 240px;
+            --sidebar-collapsed-width: 64px;
+            --sidebar-border: rgba(255, 255, 255, 0.07);
+            --sidebar-text: #a8b3c4;
+            --sidebar-text-hover: #ffffff;
+            --sidebar-item-hover: rgba(255, 255, 255, 0.06);
+            --sidebar-item-active: rgba(0, 102, 204, 0.18);
+            --sidebar-accent: #0066cc;
+
+            /* Main area */
+            --main-bg: #f0f2f7;
+            --card-bg: #ffffff;
+            --border-color: #e1e4e8;
+            --text-primary: #24292e;
+            --text-secondary: #586069;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
+            --shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--main-bg);
+            min-height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* ─── Sidebar ────────────────────────────────────────────── */
+        .sidebar {
+            width: var(--sidebar-width);
+            min-height: 100vh;
+            background: var(--sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            border-right: 1px solid var(--sidebar-border);
+            transition: width 0.28s cubic-bezier(.4, 0, .2, 1);
+            position: relative;
+            z-index: 100;
+        }
+
+        /* ── Logo / Brand ── */
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 22px 18px 18px;
+            border-bottom: 1px solid var(--sidebar-border);
+            text-decoration: none;
+        }
+
+        .sidebar-brand-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: 0.2px;
+            line-height: 1.2;
+        }
+
+        .sidebar-brand-sub {
+            font-size: 11px;
+            color: var(--sidebar-text);
+            margin-top: 2px;
+        }
+
+        /* ── Nav ── */
+        .sidebar-nav {
+            flex: 1;
+            padding: 14px 10px;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+
+        .sidebar-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-section-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: rgba(168, 179, 196, 0.45);
+            padding: 6px 10px 4px;
+            margin-top: 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--sidebar-text);
+            font-size: 13.5px;
+            font-weight: 500;
+            transition: background 0.18s, color 0.18s;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .nav-item i {
+            font-size: 15px;
+            width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .nav-item:hover {
+            background: var(--sidebar-item-hover);
+            color: var(--sidebar-text-hover);
+        }
+
+        .nav-item.active {
+            background: var(--sidebar-item-active);
+            color: var(--sidebar-accent);
+            font-weight: 600;
+        }
+
+        .nav-item .badge {
+            margin-left: auto;
+            background: var(--danger-color);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+
+        /* ── Bottom section ── */
+        .sidebar-bottom {
+            padding: 14px 10px 16px;
+            border-top: 1px solid var(--sidebar-border);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* ── Switch Monitor Button ── (matches screenshot exactly) */
+        .switch-monitor-btn {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #1a1f2e;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            color: #c8d2e0;
+            font-size: 13.5px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.18s, border-color 0.18s, color 0.18s;
+            white-space: nowrap;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .switch-monitor-btn:hover {
+            background: #222842;
+            border-color: rgba(0, 162, 224, 0.35);
+            color: #ffffff;
+        }
+
+        .switch-monitor-btn:hover .switch-icon {
+            background: rgba(0, 162, 224, 0.22);
+            color: var(--secondary-color);
+        }
+
+        .switch-icon {
+            width: 28px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.07);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+            transition: background 0.18s, color 0.18s;
+            color: #8b9ab0;
+        }
+
+        .switch-monitor-label {
+            flex: 1;
+        }
+
+        .switch-monitor-arrow {
+            font-size: 11px;
+            color: rgba(168, 179, 196, 0.45);
+            flex-shrink: 0;
+        }
+
+        /* ── Sidebar collapse toggle ── */
+        .sidebar-toggle {
+            position: absolute;
+            right: -13px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 26px;
+            height: 26px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 11px;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            z-index: 101;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        }
+
+        .sidebar-toggle:hover {
+            background: var(--primary-color);
+            color: #fff;
+            border-color: var(--primary-color);
+        }
+
+        /* ─── Main Wrapper ───────────────────────────────────────── */
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            overflow-y: auto;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        /* ─── Top Header ─────────────────────────────────────────── */
+        .dashboard-header {
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(12px);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-left i {
+            font-size: 22px;
+            color: var(--primary-color);
+        }
+
+        .header-left h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13.5px;
+            font-weight: 500;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .btn-refresh {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-refresh:hover {
+            background: #0052a3;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3);
+        }
+
+        .btn-refresh:hover i {
+            transform: rotate(180deg);
+            transition: transform 0.4s;
+        }
+
+        .btn-secondary {
+            background: #f3f4f6;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .last-update {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* ─── Main Content ───────────────────────────────────────── */
+        .dashboard-main {
+            padding: 24px;
+            flex: 1;
+        }
+
+        /* Alert Banner */
+        .alert-banner {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            color: white;
+            padding: 14px 24px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+            animation: slideDown 0.3s ease;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .alert-summary {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .alert-critical,
+        .alert-warning {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .btn-small {
+            padding: 7px 14px;
+            font-size: 12.5px;
+            background: rgba(255, 255, 255, 0.18);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+        }
+
+        .btn-small:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        /* Summary Cards */
+        .summary-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+            margin-bottom: 26px;
+        }
+
+        .summary-card {
+            background: var(--card-bg);
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            transition: all 0.3s ease;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .card-icon.online {
+            background: linear-gradient(135deg, var(--success-color), #20c997);
+        }
+
+        .card-icon.alert {
+            background: linear-gradient(135deg, var(--danger-color), #c82333);
+        }
+
+        .card-content h3 {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .card-value {
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .card-status {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+        }
+
+        .card-status.online {
+            color: var(--success-color);
+            font-weight: 600;
+        }
+
+        .card-status.alert {
+            color: var(--danger-color);
+            font-weight: 600;
+        }
+
+        /* Storage section */
+        .storage-systems-section {
+            background: var(--card-bg);
+            padding: 26px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .storage-systems-section h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--text-primary);
+        }
+
+        .storage-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 18px;
+        }
+
+        .storage-card {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 18px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .storage-card:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .storage-card.offline {
+            border-color: var(--danger-color);
+            background: linear-gradient(135deg, #fff5f5, #ffe5e5);
+        }
+
+        .storage-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 14px;
+        }
+
+        .storage-name {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .storage-status {
+            padding: 3px 11px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        .storage-status.online {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .storage-status.offline {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .storage-description {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 14px;
+        }
+
+        .storage-metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 13px;
+        }
+
+        .metric-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .metric-value.critical {
+            color: var(--danger-color);
+        }
+
+        .metric-value.warning {
+            color: var(--warning-color);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 7px;
+            background: #e1e4e8;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success-color), var(--info-color));
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-bar.warning {
+            background: linear-gradient(90deg, var(--warning-color), #ff9800);
+        }
+
+        .progress-bar.critical {
+            background: linear-gradient(90deg, var(--danger-color), #c82333);
+        }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            animation: fadeIn 0.25s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: 14px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+            max-width: 600px;
+            width: 92%;
+            max-height: 82vh;
+            overflow: hidden;
+            animation: slideUp 0.28s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(40px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-large {
+            max-width: 900px;
+        }
+
+        .modal-header {
+            padding: 18px 26px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 26px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+            color: var(--danger-color);
+        }
+
+        .modal-body {
+            padding: 26px;
+            max-height: calc(82vh - 76px);
+            overflow-y: auto;
+        }
+
+        /* Alerts list */
+        .alerts-list {
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }
+
+        .alert-item {
+            padding: 14px;
+            border-radius: 8px;
+            border-left: 4px solid;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+        }
+
+        .alert-item.critical {
+            background: #fff5f5;
+            border-color: var(--danger-color);
+        }
+
+        .alert-item.warning {
+            background: #fffbeb;
+            border-color: var(--warning-color);
+        }
+
+        .alert-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .alert-message {
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .alert-time {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+        }
+
+        /* Footer */
+        .dashboard-footer {
+            text-align: center;
+            padding: 16px;
+            color: rgba(255, 255, 255, 0.75);
+            font-size: 13px;
+        }
+
+        /* ─── Responsive ─────────────────────────────────────────── */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: var(--sidebar-collapsed-width);
+            }
+
+            .sidebar-brand-text,
+            .nav-item span,
+            .switch-monitor-label,
+            .switch-monitor-arrow,
+            .nav-section-label {
+                display: none;
+            }
+
+            .sidebar-brand {
+                justify-content: center;
+                padding: 18px 10px;
+            }
+
+            .nav-item {
+                justify-content: center;
+                padding: 11px;
+            }
+
+            .switch-monitor-btn {
+                justify-content: center;
+                padding: 10px;
+            }
+
+            .switch-icon {
+                width: 32px;
+                height: 32px;
+            }
+
+            .summary-section {
+                grid-template-columns: 1fr;
+            }
+
+            .storage-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Utility */
+        .hidden {
+            display: none !important;
+        }
+
+        .text-success {
+            color: var(--success-color);
+        }
+
+        .text-warning {
+            color: var(--warning-color);
+        }
+
+        .text-danger {
+            color: var(--danger-color);
+        }
+
+        /* ─── Detail / Storage Management styles (kept from original) ── */
+        .detail-section {
+            margin-bottom: 26px;
+            background: #f8f9fa;
+            padding: 18px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .detail-section h3 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .detail-table thead {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .detail-table th {
+            padding: 13px 11px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .detail-table td {
+            padding: 11px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        .detail-table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .detail-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .detail-table-container {
+            max-height: 380px;
+            overflow-y: auto;
+            overflow-x: auto;
+            border-radius: 8px;
+        }
+
+        .detail-table thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 11px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-badge.online {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.offline {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .storage-form .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 14px;
+        }
+
+        .storage-form .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .storage-form .form-group label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .storage-form .form-group input,
+        .storage-form .form-group select,
+        .storage-form .form-group textarea {
+            padding: 9px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 13.5px;
+        }
+
+        .storage-form .form-group input:focus,
+        .storage-form .form-group select:focus,
+        .storage-form .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0052a3;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .modal-body::-webkit-scrollbar {
+            width: 7px;
+        }
+
+        .modal-body::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 8px;
+        }
+
+        .modal-body::-webkit-scrollbar-thumb {
+            background: var(--primary-color);
+            border-radius: 8px;
+        }
+
+        /* Spinner */
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 3px solid white;
+            width: 16px;
+            height: 16px;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg)
+            }
+
+            100% {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* Error / Empty state */
+        .storage-error {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--danger-color);
+            font-size: 13.5px;
+            padding: 10px 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 40px;
+            margin-bottom: 12px;
+            opacity: 0.28;
+            display: block;
+        }
+
+        .error-message {
+            background: #fff5f5;
+            border: 1px solid #feb2b2;
+            color: #c53030;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 13.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .version-text {
+            font-family: 'Courier New', monospace;
+            font-size: 12.5px;
+            background: #f1f3f5;
+            padding: 8px 12px;
+            border-radius: 4px;
+            color: #495057;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 13px;
+            background: linear-gradient(135deg, #f8f9fa, #fff);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            transition: all 0.25s;
+        }
+
+        .detail-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+            border-color: var(--primary-color);
+        }
+
+        .detail-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .detail-value {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .storage-type-badge {
+            display: inline-block;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-left: 6px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+        }
+
+        .storage-type-badge.netapp {
+            background: #0066cc;
+            color: white;
+        }
+
+        .storage-type-badge.infortrend {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .storage-type-badge.fusion {
+            background: #10b981;
+            color: white;
+        }
+
+        .storage-type-badge.dell {
+            background: #5a5a5a;
+            color: white;
+        }
+
+        .storage-type-badge.hpe {
+            background: #01a982;
+            color: white;
+        }
+    </style>
 </head>
+
 <body>
-    <div class="dashboard-container">
-        <!-- Header -->
+
+    <!-- ═══════════════════════════════════════════════════════
+         LEFT SIDEBAR
+    ══════════════════════════════════════════════════════════ -->
+    <aside class="sidebar" id="sidebar">
+
+        <!-- Brand -->
+        <a href="#" class="sidebar-brand">
+            <div class="sidebar-brand-icon">
+                <i class="fas fa-database"></i>
+            </div>
+            <div class="sidebar-brand-text">
+                <span class="sidebar-brand-title">StorageMonitor</span>
+                <span class="sidebar-brand-sub">NetApp Platform</span>
+            </div>
+        </a>
+
+        <!-- Collapse toggle -->
+        <div class="sidebar-toggle" id="sidebarToggle" title="Collapse sidebar">
+            <i class="fas fa-chevron-left" id="toggleIcon"></i>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="sidebar-nav">
+            <!-- <div class="nav-section-label">Main</div>
+
+            <a href="#" class="nav-item active">
+                <i class="fas fa-th-large"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <i class="fas fa-server"></i>
+                <span>Storage Systems</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <i class="fas fa-hdd"></i>
+                <span>Disk Health</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <i class="fas fa-folder-open"></i>
+                <span>Volumes</span>
+            </a>
+
+            <div class="nav-section-label">Monitoring</div>
+
+            <a href="#" class="nav-item">
+                <i class="fas fa-bell"></i>
+                <span>Alerts</span>
+                <span class="badge" id="sidebarAlertBadge" style="display:none">0</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <i class="fas fa-chart-line"></i>
+                <span>Performance</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <i class="fas fa-history"></i>
+                <span>Audit Log</span>
+            </a>
+
+            <div class="nav-section-label">Settings</div>
+
+            <a href="#" class="nav-item" onclick="showStorageManagement(); return false;">
+                <i class="fas fa-cog"></i>
+                <span>Manage Storage</span>
+            </a>
+
+            <a href="#" class="nav-item">
+                <i class="fas fa-user-shield"></i>
+                <span>Access Control</span>
+            </a> -->
+        </nav>
+
+        <!-- Bottom Panel -->
+        <div class="sidebar-bottom">
+            <!-- Switch Monitor Button — styled exactly like screenshot -->
+            <a href="http://192.168.2.137:8080/monitoring_server/home" class="switch-monitor-btn" id="switchMonitorBtn"
+                title="Switch Monitor">
+                <div class="switch-icon">
+                    <i class="fas fa-th"></i>
+                </div>
+                <span class="switch-monitor-label">Switch Monitor</span>
+                <i class="fas fa-arrow-right switch-monitor-arrow"></i>
+            </a>
+        </div>
+
+    </aside>
+
+
+    <!-- ═══════════════════════════════════════════════════════
+         MAIN AREA
+    ══════════════════════════════════════════════════════════ -->
+    <div class="main-wrapper">
+
+        <!-- Top Header -->
         <header class="dashboard-header">
             <div class="header-left">
                 <i class="fas fa-database"></i>
                 <h1>Storage Monitoring</h1>
             </div>
             <div class="header-right">
-                <div class="refresh-control">
-                    <button id="refreshBtn" class="btn btn-refresh">
-                        <i class="fas fa-sync-alt"></i> Refresh
-                    </button>
-                    <span class="last-update">Last update: <span id="lastUpdateTime">--:--</span></span>
-                </div>
+                <button id="refreshBtn" class="btn btn-refresh">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <span class="last-update">Last update: <span id="lastUpdateTime">--:--</span></span>
             </div>
-            <div class="header-right">
-    <div class="refresh-control">
-        <button onclick="showStorageManagement()" class="btn btn-secondary">
-            <i class="fas fa-cog"></i> Manage Storage
-        </button>
-        <!-- <button id="refreshBtn" class="btn btn-refresh">
-            <i class="fas fa-sync-alt"></i> Refresh
-        </button>
-        <span class="last-update">Last update: <span id="lastUpdateTime">--:--</span></span> -->
-    </div>
-</div>
-
         </header>
-
-
-        <!-- Alert Banner -->
-        <div id="alertBanner" class="alert-banner" style="display: none;">
-            <div class="alert-content">
-                <div class="alert-summary">
-                    <span class="alert-critical">
-                        <i class="fas fa-exclamation-circle"></i>
-                        <span id="criticalCount">0</span> Critical
-                    </span>
-                    <span class="alert-warning">
-                        <i class="fas fa-exclamation-triangle"></i>
-                        <span id="warningCount">0</span> Warning
-                    </span>
-                </div>
-                <button id="viewAlertsBtn" class="btn btn-small">View Details</button>
-            </div>
-        </div>
-
 
         <!-- Main Content -->
         <main class="dashboard-main">
+
+            <!-- Alert Banner -->
+            <div id="alertBanner" class="alert-banner">
+                <div class="alert-content">
+                    <div class="alert-summary">
+                        <span class="alert-critical">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span id="criticalCount">0</span> Critical
+                        </span>
+                        <span class="alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span id="warningCount">0</span> Warning
+                        </span>
+                    </div>
+                    <button id="viewAlertsBtn" class="btn btn-small">View Details</button>
+                </div>
+            </div>
+
             <!-- Summary Cards -->
             <section class="summary-section">
                 <div class="summary-card">
-                    <div class="card-icon online">
-                        <i class="fas fa-server"></i>
-                    </div>
+                    <div class="card-icon online"><i class="fas fa-server"></i></div>
                     <div class="card-content">
                         <h3>Storage Systems</h3>
                         <p class="card-value" id="totalStorages">0</p>
@@ -74,9 +1290,7 @@
                 </div>
 
                 <div class="summary-card">
-                    <div class="card-icon">
-                        <i class="fas fa-hdd"></i>
-                    </div>
+                    <div class="card-icon"><i class="fas fa-hdd"></i></div>
                     <div class="card-content">
                         <h3>Total Disks</h3>
                         <p class="card-value" id="totalDisks">0</p>
@@ -85,9 +1299,7 @@
                 </div>
 
                 <div class="summary-card">
-                    <div class="card-icon">
-                        <i class="fas fa-folder"></i>
-                    </div>
+                    <div class="card-icon"><i class="fas fa-folder"></i></div>
                     <div class="card-content">
                         <h3>Total Volumes</h3>
                         <p class="card-value" id="totalVolumes">0</p>
@@ -96,9 +1308,7 @@
                 </div>
 
                 <div class="summary-card">
-                    <div class="card-icon">
-                        <i class="fas fa-chart-pie"></i>
-                    </div>
+                    <div class="card-icon"><i class="fas fa-chart-pie"></i></div>
                     <div class="card-content">
                         <h3>Used Storage</h3>
                         <p class="card-value" id="usedStorage">-- TB</p>
@@ -106,11 +1316,8 @@
                     </div>
                 </div>
 
-
                 <div class="summary-card">
-                    <div class="card-icon alert">
-                        <i class="fas fa-bell"></i>
-                    </div>
+                    <div class="card-icon alert"><i class="fas fa-bell"></i></div>
                     <div class="card-content">
                         <h3>Active Alerts</h3>
                         <p class="card-value" id="totalAlerts">0</p>
@@ -123,55 +1330,134 @@
             <section class="storage-systems-section">
                 <h2><i class="fas fa-database"></i> Storage Systems</h2>
                 <div id="storageSystemsContainer" class="storage-grid">
-                    <!-- Storage cards will be dynamically inserted here -->
+                    <!-- dynamically inserted -->
                 </div>
             </section>
 
-            <!-- Alerts Detail Modal -->
-            <div id="alertsModal" class="modal">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h2><i class="fas fa-bell"></i> Active Alerts</h2>
-                        <button class="modal-close">&times;</button>
-                    </div>
-                    <div class="modal-body">
-                        <div id="alertsList" class="alerts-list">
-                            <!-- Alerts will be dynamically inserted here -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Storage Detail Modal -->
-            <div id="storageDetailModal" class="modal">
-                <div class="modal-content modal-large">
-                    <div class="modal-header">
-                        <h2><i class="fas fa-server"></i> <span id="storageDetailName">Storage Details</span></h2>
-                        <button class="modal-close">&times;</button>
-                    </div>
-                    <div class="modal-body">
-                        <div id="storageDetailContent">
-                            <!-- Detail content will be dynamically inserted here -->
-                        </div>
-                    </div>
-                </div>
-            </div>
         </main>
 
-        <!-- Footer -->
         <footer class="dashboard-footer">
             <p>&copy; 2026 NetApp Storage Monitoring | Auto-refresh: <span id="autoRefreshStatus">Enabled</span></p>
         </footer>
     </div>
 
+
+    <!-- ═══════════════════════════════════════════════════════
+         MODALS (unchanged from original)
+    ══════════════════════════════════════════════════════════ -->
+    <div id="alertsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-bell"></i> Active Alerts</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="alertsList" class="alerts-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="storageDetailModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2><i class="fas fa-server"></i> <span id="storageDetailName">Storage Details</span></h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="storageDetailContent"></div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Inline sidebar/modal wiring must come BEFORE external scripts -->
     <script>
-        // Pass base_path to JavaScript
         window.BASE_PATH = "{{ base_path }}";
+
+        /* ─────────────────────────────────────────────────────────
+           1. Sidebar collapse / expand
+        ───────────────────────────────────────────────────────── */
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.getElementById('sidebarToggle');
+        const toggleIcon = document.getElementById('toggleIcon');
+        let collapsed = false;
+
+        const COLLAPSIBLE_SELECTORS = [
+            '.sidebar-brand-text',
+            '.nav-item > span:not(.badge)',
+            '.switch-monitor-label',
+            '.switch-monitor-arrow',
+            '.nav-section-label'
+        ];
+
+        toggleBtn.addEventListener('click', () => {
+            collapsed = !collapsed;
+
+            if (collapsed) {
+                sidebar.style.width = 'var(--sidebar-collapsed-width)';
+                toggleIcon.className = 'fas fa-chevron-right';
+                COLLAPSIBLE_SELECTORS.forEach(sel => {
+                    sidebar.querySelectorAll(sel).forEach(el => el.style.display = 'none');
+                });
+                sidebar.querySelectorAll('.nav-item').forEach(el => {
+                    el.style.justifyContent = 'center';
+                    el.style.padding = '11px';
+                });
+                sidebar.querySelector('.sidebar-brand').style.justifyContent = 'center';
+                sidebar.querySelector('.switch-monitor-btn').style.justifyContent = 'center';
+            } else {
+                sidebar.style.width = 'var(--sidebar-width)';
+                toggleIcon.className = 'fas fa-chevron-left';
+                COLLAPSIBLE_SELECTORS.forEach(sel => {
+                    sidebar.querySelectorAll(sel).forEach(el => el.style.display = '');
+                });
+                sidebar.querySelectorAll('.nav-item').forEach(el => {
+                    el.style.justifyContent = '';
+                    el.style.padding = '';
+                });
+                sidebar.querySelector('.sidebar-brand').style.justifyContent = '';
+                sidebar.querySelector('.switch-monitor-btn').style.justifyContent = '';
+            }
+        });
+
+        /* ─────────────────────────────────────────────────────────
+           2. Active nav highlight (sidebar items)
+        ───────────────────────────────────────────────────────── */
+        sidebar.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                sidebar.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+            });
+        });
+
+        /* ─────────────────────────────────────────────────────────
+           3. EVENT DELEGATION for modal-close buttons
+              Covers BOTH static modals and dynamically inserted ones
+              (e.g. storageManagementModal created by storage-management.js)
+        ───────────────────────────────────────────────────────── */
+        document.body.addEventListener('click', (e) => {
+            // Close button click  (.modal-close)
+            const closeBtn = e.target.closest('.modal-close');
+            if (closeBtn) {
+                const modal = closeBtn.closest('.modal');
+                if (modal) modal.classList.remove('active');
+                return;
+            }
+
+            // Click on modal backdrop (outside modal-content)
+            if (e.target.classList.contains('modal')) {
+                e.target.classList.remove('active');
+            }
+        });
     </script>
+
+    <!--
+        dashboard.js also calls querySelectorAll('.modal-close') on DOMContentLoaded.
+        That still works for static modals.  The body-level delegation above catches
+        dynamically-created modals (storageManagementModal, etc.) so nothing is missed.
+    -->
     <script src="{{ base_path }}/static/js/dashboard.js"></script>
     <script src="{{ base_path }}/static/js/storage-management.js"></script>
-
-    <!-- <script src="/static/js/dashboard.js"></script> -->
-
 </body>
+
 </html>
